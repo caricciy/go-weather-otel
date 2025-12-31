@@ -1,0 +1,66 @@
+services:
+  zipkin:
+    image: openzipkin/zipkin:latest
+    networks:
+      - internal
+    restart: always
+    ports:
+      - "9411:9411"
+
+  otelcol:
+    image: otel/opentelemetry-collector:latest
+    networks:
+      - internal
+    volumes:
+      - ./configs/otel-collector.yaml:/etc/otel/config.yaml
+    command: ["--config=/etc/otel/config.yaml"]
+    ports:
+      - "55679:55679"
+      - "4317:4317"
+      - "4318:4318"
+      - "9464:9464"
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    networks:
+      - internal
+    ports:
+      - "16686:16686"
+
+  zipcode-api:
+    build: ./zipcode
+    networks:
+      - internal
+    ports:
+      - "8000:8000"
+
+  weather-api:
+    build: ./weather
+    networks:
+      - internal
+    ports:
+      - "8001:8001"
+
+  prometheus:
+    image: prom/prometheus:latest
+    networks:
+      - internal
+    volumes:
+      - ./configs/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    networks:
+      - internal
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - prometheus
+
+networks:
+  internal:
